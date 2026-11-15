@@ -798,7 +798,7 @@
       els.start.textContent =
         this.state === "running" ? "Pause" :
         this.state === "paused" ? "Resume" :
-        this.state === "done" ? "Again" : "Start";
+        this.state === "done" ? "Done" : "Start";
 
       // Tap-to-pause overlay on the figure
       const tappable = !!this.workout.tapToPause && !done;
@@ -829,7 +829,11 @@
     if (timer.state === "running") timer.pause();
     else timer.start();
   };
-  els.start.addEventListener("click", toggle);
+  els.start.addEventListener("click", () => {
+    // Once finished, the button reads "Done" and leaves like Back does.
+    if (timer.state === "done") location.hash = $("timer-back").getAttribute("href");
+    else toggle();
+  });
 
   // Tapping anywhere on the figure pauses / resumes (workouts with tapToPause).
   els.figureWrap.addEventListener("click", () => {
