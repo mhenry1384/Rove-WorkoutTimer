@@ -53,6 +53,15 @@
           <span class="workout-meta">5 or 10 sets</span>
         </span>
       </a>
+      <a class="workout-btn" href="#/sets">
+        <span class="workout-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><circle cx="24" cy="27" r="15"/><path d="M24 27 V18 M20 6 H28 M24 6 V12"/></svg>
+        </span>
+        <span class="workout-text">
+          <span class="workout-name">Set Timer</span>
+          <span class="workout-meta">Stopwatch &middot; set counter</span>
+        </span>
+      </a>
     </nav>
   </section>
 
@@ -93,6 +102,30 @@
     <div class="controls">
       <button id="btn-restart" class="btn btn-secondary" type="button">Restart</button>
       <button id="btn-start" class="btn btn-primary" type="button">Start</button>
+    </div>
+  </section>
+
+  <!-- Set Timer: stopwatch + set counter. Always black, dim gray (OLED, low power). -->
+  <section id="screen-sets" class="screen" hidden>
+    <div class="topbar">
+      <a class="back-btn" href="#/" aria-label="Back to workouts">&larr; Back</a>
+      <span class="topbar-title">Set Timer</span>
+      <span></span>
+    </div>
+    <!-- Nudged a few pixels each minute to avoid OLED burn-in. -->
+    <div id="sets-content" class="sets-content">
+      <div id="sets-time" class="sets-digits">0:00</div>
+      <div class="sets-row">
+        <button id="sets-start" class="sets-btn" type="button">Start</button>
+        <button id="sets-reset-time" class="sets-btn" type="button">Reset</button>
+      </div>
+      <div class="sets-label">SETS</div>
+      <div id="sets-count" class="sets-digits">0</div>
+      <div class="sets-row">
+        <button id="sets-minus" class="sets-btn sets-btn-big" type="button" aria-label="One less set">&minus;</button>
+        <button id="sets-plus" class="sets-btn sets-btn-big" type="button" aria-label="One more set">+</button>
+        <button id="sets-reset" class="sets-btn" type="button">Reset</button>
+      </div>
     </div>
   </section>
 

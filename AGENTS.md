@@ -1,10 +1,17 @@
 # Workout Timer
 
 A small static web app (plain HTML/CSS/JS, no build step) with timed workouts:
-Plank Timer, Ab Workout and Kegel Timer (which asks: quick ~70 s or long 5 min).
+Plank Timer, Ab Workout, Kegel Timer (which asks: quick ~70 s or long 5 min),
+Stretch Timer, and Set Timer (a stopwatch plus a set counter).
 
-- `index.html`: the screens (home, timer, coming soon)
-- `app.js`: the stick-figure drawings, the workout definitions (`WORKOUTS`), the timer and the routing
+Set Timer is built to be as low power as a web page can be: it is always pure
+black with dim gray text, whatever the theme; it has no ticking interval (the
+time is worked out from a start time saved in `localStorage`, so it survives
+closing the app); it redraws once a second only while visible and running; and
+it keeps the screen on only while running. Keep it that way.
+
+- `index.html`: the screens (home, chooser, timer, set timer, coming soon)
+- `app.js`: the stick-figure drawings, the workout definitions (`WORKOUTS`), the timer, the set timer and the routing
 - `styles.css`: styles, with light and dark themes
 - `sounds/`: the wood-block tick and the bell
 - `manifest.webmanifest`, `sw.js`, `icons/`: make it an installable, offline

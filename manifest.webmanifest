@@ -1,7 +1,7 @@
 {
   "name": "Workout Timer",
   "short_name": "Workout",
-  "description": "Plank, ab and kegel workout timers.",
+  "description": "Plank, ab, kegel and stretch workout timers, plus a stopwatch and set counter.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

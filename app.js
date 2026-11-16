@@ -517,16 +517,22 @@
   // ------------------------------------------------------------------
   // Keep the screen awake while a timer runs (where supported)
   // ------------------------------------------------------------------
+  // `wakeWanted` covers a release that happens while a request is still
+  // pending, so a late-arriving lock can't keep the screen on by mistake.
   let wakeLock = null;
+  let wakeWanted = false;
   async function requestWakeLock() {
+    wakeWanted = true;
+    if (wakeLock || !("wakeLock" in navigator)) return;
     try {
-      if ("wakeLock" in navigator && !wakeLock) {
-        wakeLock = await navigator.wakeLock.request("screen");
-        wakeLock.addEventListener("release", () => (wakeLock = null));
-      }
+      const lock = await navigator.wakeLock.request("screen");
+      if (!wakeWanted || wakeLock) { lock.release().catch(() => {}); return; }
+      wakeLock = lock;
+      lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
     } catch (_) { /* not available; ignore */ }
   }
   function releaseWakeLock() {
+    wakeWanted = false;
     if (wakeLock) wakeLock.release().catch(() => {});
     wakeLock = null;
   }
@@ -853,7 +859,109 @@
   });
 
   // ------------------------------------------------------------------
-  // Routing (#/, #/plank, #/abs, #/kegel -> #/kegel/quick | #/kegel/long,
+  // Set Timer: a stopwatch plus a set counter, built to use as little
+  // power as a web page can:
+  //   - Pure black screen with dim gray text and outlines (OLED).
+  //   - No ticking interval. The state is a stored start time, and the
+  //     elapsed time is worked out from it, so the stopwatch keeps going
+  //     while the page is closed, in the background or killed.
+  //   - Redraws once a second, timed to land on each second, and only
+  //     while this screen is visible and the stopwatch is running.
+  //   - Keeps the screen on only while running.
+  // The layout moves a few pixels each minute to avoid OLED burn-in.
+  // ------------------------------------------------------------------
+  const setTimer = (() => {
+    const KEY = "setTimer";
+    const ui = {
+      content: $("sets-content"),
+      time: $("sets-time"),
+      start: $("sets-start"),
+      resetTime: $("sets-reset-time"),
+      count: $("sets-count"),
+      minus: $("sets-minus"),
+    };
+    // running: base = Date.now() when elapsed was 0. Paused: pausedMs.
+    let s = { running: false, base: 0, pausedMs: 0, sets: 0 };
+    try { s = { ...s, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (_) {}
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) {} };
+
+    let active = false;   // this screen is showing
+    let tickId = null;
+    let lastShiftMinute = -1;
+
+    const elapsed = () => (s.running ? Math.max(0, Date.now() - s.base) : s.pausedMs);
+    // "m:ss", or "h:mm:ss" past an hour. Whole seconds only.
+    const format = (ms) => {
+      const t = Math.floor(ms / 1000);
+      const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+    };
+
+    function render() {
+      const e = elapsed();
+      ui.time.textContent = format(e);
+      ui.start.textContent = s.running ? "Pause" : e > 0 ? "Resume" : "Start";
+      ui.resetTime.classList.toggle("gone", !s.running && e === 0);
+      ui.count.textContent = s.sets;
+      ui.minus.classList.toggle("gone", s.sets <= 0);
+      // Move everything up to 6px each minute so no pixel stays lit in one place.
+      const minute = Math.floor(e / 60000);
+      if (minute !== lastShiftMinute) {
+        lastShiftMinute = minute;
+        const r = () => (Math.random() * 12 - 6).toFixed(1);
+        ui.content.style.transform = `translate(${r()}px, ${r()}px)`;
+      }
+    }
+
+    // Draw now, then again just after the next whole second (only while needed).
+    function refresh() {
+      clearTimeout(tickId);
+      tickId = null;
+      const visible = active && document.visibilityState === "visible";
+      if (visible) render();
+      if (visible && s.running) {
+        requestWakeLock();
+        tickId = setTimeout(refresh, 1000 - (elapsed() % 1000) + 10);
+      } else {
+        releaseWakeLock();
+      }
+    }
+
+    const change = (fn) => { fn(); save(); refresh(); };
+    $("sets-start").addEventListener("click", () => change(() => {
+      const now = Date.now();
+      if (s.running) { s.pausedMs = Math.max(0, now - s.base); s.running = false; }
+      else { s.base = now - s.pausedMs; s.running = true; }
+    }));
+    $("sets-reset-time").addEventListener("click", () => change(() => { s.running = false; s.pausedMs = 0; }));
+    $("sets-plus").addEventListener("click", () => change(() => { s.sets++; }));
+    $("sets-minus").addEventListener("click", () => change(() => { s.sets = Math.max(0, s.sets - 1); }));
+    $("sets-reset").addEventListener("click", () => change(() => { s.sets = 0; }));
+
+    document.addEventListener("visibilitychange", () => { if (active) refresh(); });
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    const themeDefault = themeMeta.content;
+    return {
+      enter() {
+        active = true;
+        document.body.classList.add("oled");
+        themeMeta.content = "#000000"; // black status bar too
+        refresh();
+      },
+      leave() {
+        if (!active) return;
+        active = false;
+        document.body.classList.remove("oled");
+        themeMeta.content = themeDefault;
+        refresh(); // stops redrawing and releases the wake lock; the stopwatch keeps its time
+      },
+    };
+  })();
+
+  // ------------------------------------------------------------------
+  // Routing (#/, #/plank, #/abs, #/sets, #/kegel -> #/kegel/quick | #/kegel/long,
   //          #/stretch -> #/stretch/5 | #/stretch/10)
   // ------------------------------------------------------------------
   // Workouts that first ask which version you want.
@@ -879,11 +987,14 @@
     choose: $("screen-choose"),
     timer: $("screen-timer"),
     soon: $("screen-soon"),
+    sets: $("screen-sets"),
   };
 
   function show(name) {
     if (name !== "timer") document.body.classList.remove("resting");
     for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
+    if (name === "sets") setTimer.enter();
+    else setTimer.leave();
     window.scrollTo(0, 0);
   }
 
@@ -891,6 +1002,12 @@
     const key = location.hash.replace(/^#\/?/, "");
     const workout = WORKOUTS[key];
     const chooser = CHOOSERS[key];
+    if (key === "sets") {
+      timer.stop();
+      if (timer.workout) timer.reset();
+      show("sets");
+      return;
+    }
     if (chooser) {
       timer.stop();
       if (timer.workout) timer.reset();

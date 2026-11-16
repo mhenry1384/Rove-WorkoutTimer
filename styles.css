@@ -426,3 +426,63 @@ body.resting .timeline-seg { background: color-mix(in srgb, var(--rest) 25%, tra
   font-size: 1.1rem;
 }
 .choice-btn { padding: clamp(18px, 4dvh, 28px) 22px; }
+
+/* ---------- Set Timer (stopwatch + set counter) ----------
+   Always pure black with dim grays, whatever the theme: on OLED screens
+   black pixels are off and dim ones draw less power than bright ones. */
+body.oled {
+  background: #000;
+  color: #8c8c8c;
+  transition: none;
+}
+body.oled .back-btn { color: #666; }
+body.oled .topbar-title { color: #555; font-weight: 400; }
+
+.sets-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.sets-digits {
+  color: #8c8c8c;
+  font-weight: 200;
+  font-size: clamp(4rem, min(24vw, 14dvh), 8rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sets-label {
+  color: #555;
+  font-size: 0.9rem;
+  letter-spacing: 0.3em;
+  margin: clamp(32px, 8dvh, 64px) 0 clamp(4px, 1dvh, 8px);
+}
+
+.sets-row {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  margin-top: clamp(12px, 3dvh, 24px);
+}
+
+.sets-btn {
+  flex: 1;
+  height: clamp(52px, 9dvh, 64px);
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 300;
+  color: #9a9a9a;
+  background: #000;
+  border: 1px solid #333;
+  border-radius: 32px;
+  cursor: pointer;
+}
+.sets-btn:active { background: #1c1c1c; }
+.sets-btn-big { font-size: 2rem; }
+/* Hidden but still taking space, so the other buttons don't jump under your finger. */
+.sets-btn.gone { visibility: hidden; }
