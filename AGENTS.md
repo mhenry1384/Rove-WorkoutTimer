@@ -1,5 +1,7 @@
 # Workout Timer
 
+Read and follow the shared rules in [../../dotfiles/AGENTS.md](../../dotfiles/AGENTS.md) first (git, builds, version numbers, Android and web-app conventions). This file only has what is specific to this project.
+
 A small static web app (plain HTML/CSS/JS, no build step) with timed workouts:
 Plank Timer, Ab Workout, Kegel Timer (which asks: quick ~70 s or long 5 min),
 Stretch Timer, and Set Timer (a stopwatch plus a set counter).
@@ -16,8 +18,8 @@ it keeps the screen on only while running. Keep it that way.
 - `sounds/`: the wood-block tick and the bell
 - `manifest.webmanifest`, `sw.js`, `icons/`: make it an installable, offline
   web app (PWA). The service worker is network-first, so pushed changes show
-  up on the next load with no version bump. **When you add a file the app
-  needs, add it to `FILES` in `sw.js`** so it's available offline.
+  up on the next load; the app has no version number. The service worker's
+  file list is `FILES` in `sw.js`.
   `icons/*.png` are rendered from `icons/icon.svg` and `icons/icon-maskable.svg`.
 
 ## Mobile first
